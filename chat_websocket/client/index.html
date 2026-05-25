@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Chat WebSocket</title>
+
+  <style>
+
+    body {
+      font-family: Arial;
+      max-width: 700px;
+      margin: auto;
+      padding: 20px;
+    }
+
+    input, button {
+      padding: 10px;
+      margin-top: 10px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    #messages {
+      height: 300px;
+      border: 1px solid #ccc;
+      padding: 10px;
+      overflow-y: auto;
+      margin-top: 10px;
+    }
+
+    .private {
+      color: crimson;
+    }
+
+    #toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 9999;
+    }
+
+    .toast {
+      color: white;
+      padding: 12px 20px;
+      margin-top: 10px;
+      border-radius: 8px;
+      min-width: 250px;
+      animation: fadeIn 0.3s;
+    }
+
+    .success {
+      background: #22c55e;
+    }
+
+    .error {
+      background: #ef4444;
+    }
+
+    .info {
+      background: #3b82f6;
+    }
+
+    @keyframes fadeIn {
+
+      from {
+        opacity: 0;
+        transform: translateX(100%);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+  </style>
+</head>
+
+<body>
+
+  <div id="toast-container"></div>
+
+  <h2>Login</h2>
+
+  <input type="text" id="username" placeholder="Usuário">
+  <input type="password" id="password" placeholder="Senha">
+
+  <button onclick="register()">
+    Cadastrar
+  </button>
+
+  <button onclick="login()">
+    Login
+  </button>
+
+  <hr>
+
+  <h2>Salas</h2>
+
+  <input type="text" id="room" placeholder="Nome da sala">
+
+  <button onclick="createRoom()">
+    Criar Sala
+  </button>
+
+  <button onclick="joinRoom()">
+    Entrar na Sala
+  </button>
+
+  <hr>
+
+  <h2>Usuários Online</h2>
+
+  <ul id="users"></ul>
+
+  <hr>
+
+  <h2>Mensagens</h2>
+
+  <div id="messages"></div>
+
+  <input
+    type="text"
+    id="privateTo"
+    placeholder="Mensagem privada para..."
+  >
+
+  <input
+    type="text"
+    id="message"
+    placeholder="Digite sua mensagem"
+  >
+
+  <button onclick="sendMessage()">
+    Enviar
+  </button>
+
+  <script>
+
+    const ws = new WebSocket('ws://localhost:8080');
+
+    ws.onmessage = (event) => {
+
+      const data = JSON.parse(event.data);
+
+      console.log(data);
+
+      // mensagens
+      if (data.type === 'message') {
+
+        const div =
+          document.getElementById('messages');
+
+        div.innerHTML += `
+          <p class="${data.private ? 'private' : ''}">
+            <b>${data.from}</b>
+            ${data.private ? '(PRIVADA)' : ''}
+            :
+            ${data.text}
+          </p>
+        `;
+
+        div.scrollTop = div.scrollHeight;
+      }
+
+      // usuarios
+      if (data.type === 'roomUsers') {
+
+        const ul =
+          document.getElementById('users');
+
+        ul.innerHTML = '';
+
+        data.users.forEach(user => {
+
+          ul.innerHTML += `<li>${user}</li>`;
+        });
+      }
+
+      // toasts
+      if (data.message) {
+
+        if (data.success) {
+          showToast(data.message, 'success');
+        } else {
+          showToast(data.message, 'error');
+        }
+      }
+    };
+
+    function showToast(message, type = 'info') {
+
+      const container =
+        document.getElementById('toast-container');
+
+      const toast =
+        document.createElement('div');
+
+      toast.className = `toast ${type}`;
+
+      toast.innerText = message;
+
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.remove();
+      }, 3000);
+    }
+
+    function register() {
+
+      ws.send(JSON.stringify({
+        type: 'register',
+        username: username.value,
+        password: password.value
+      }));
+    }
+
+    function login() {
+
+      ws.send(JSON.stringify({
+        type: 'login',
+        username: username.value,
+        password: password.value
+      }));
+    }
+
+    function createRoom() {
+
+      ws.send(JSON.stringify({
+        type: 'createRoom',
+        room: room.value
+      }));
+    }
+
+    function joinRoom() {
+
+      ws.send(JSON.stringify({
+        type: 'joinRoom',
+        room: room.value
+      }));
+    }
+
+    function sendMessage() {
+
+      const destinatario =
+        privateTo.value.trim();
+
+      ws.send(JSON.stringify({
+        type: 'message',
+        text: message.value,
+        to: destinatario
+          ? [destinatario]
+          : []
+      }));
+
+      message.value = '';
+    }
+
+  </script>
+
+</body>
+</html>
