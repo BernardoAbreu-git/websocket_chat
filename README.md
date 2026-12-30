@@ -24,6 +24,7 @@ Tudo é trocado em JSON, e o campo `type` diz o que o cliente quer fazer:
 | `joinRoom` | Entra em uma sala | `room` |
 | `message` | Envia uma mensagem | `text`, `to` (lista de usuários, vazia se for para a sala toda) |
 
+
 ## Como rodar
 
 É preciso ter o Node.js instalado.
